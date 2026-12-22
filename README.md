@@ -19,17 +19,22 @@ A menu-driven Python program that reads expenses from a CSV file and prints usef
 - `screenshots/` – Output screenshots.
 
 ## Screenshots
+
 ### 1. Menu and All Expenses
-![All expenses](screenshots/all_expenses.jpeg)
+
+📸 [View All Expenses Screenshot](screenshots/all_expenses.jpeg)
 
 ### 2. Totals by Category
-![Totals by category](screenshots/category_totals.jpeg)
 
-### 3. Biggest Expense
-![Biggest expense](screenshots/biggest_expense.jpeg)
+📸 [View Totals by category Screenshot](screenshots/category_totals.jpeg)
+
+### 3.  Biggest Expense
+
+📸 [View Biggest expense Screenshot](screenshots/biggest_expense.jpeg)
 
 ### 4. Totals by Month
-![Totals by month](screenshots/monthly_totals.jpeg)
+
+📸 [View Totals by month Screenshot](screenshots/monthly_totals.jpeg)
 
 ## How to Run
 1. Clone or download this repository.
