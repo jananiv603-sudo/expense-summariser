@@ -1,0 +1,14 @@
+{
+    "total_expenses": 22,
+    "total_amount": 16776.25,
+    "category_totals": {
+        "Food": 5545.75,
+        "Transport": 1010.0,
+        "Bills": 2988.5,
+        "Entertainment": 619.0,
+        "Shopping": 4498.0,
+        "Health": 1265.0,
+        "Education": 850.0
+    },
+    "skipped_rows": 1
+}

@@ -1,101 +1,133 @@
-"""Expense summariser: reads a CSV of expenses and prints useful totals."""
-import csv
-from pathlib import Path
 
-DATA_FILE = Path(__file__).parent / "data" / "expenses.csv"
+from tracker import ExpenseTracker
 
 
-def load_expenses(path):
-    """Return the CSV rows as a list of dictionaries with float amounts."""
-    with open(path, newline="", encoding="utf-8") as file:
-        expenses = list(csv.DictReader(file))
-    for row in expenses:
-        row["amount"] = float(row["amount"])
-    return expenses
+DATA_FILE = "data/expenses.csv"
 
 
-def total_spent(expenses):
-    return sum(row["amount"] for row in expenses)
+def display_expenses(expenses):
+
+    if not expenses:
+        print("\nNo expenses found.")
+        return
+
+    print("\n" + "-" * 65)
+    print(f"{'DATE':<12} {'CATEGORY':<12} {'DESCRIPTION':<22} {'AMOUNT':>10}")
+    print("-" * 65)
+
+    for expense in expenses:
+        print(
+            f"{expense.date:<12} "
+            f"{expense.category:<12} "
+            f"{expense.description:<22} "
+            f"{expense.amount:>10.2f}"
+        )
+
+    print("-" * 65)
 
 
-def totals_by(expenses, key_of):
-    """Group amounts by whatever key_of(row) returns."""
-    totals = {}
-    for row in expenses:
-        key = key_of(row)
-        totals[key] = totals.get(key, 0) + row["amount"]
-    return totals
+def show_summary(tracker):
 
+    print("\n========== EXPENSE SUMMARY ==========")
 
-def totals_by_category(expenses):
-    return totals_by(expenses, lambda row: row["category"])
+    totals = tracker.category_totals()
 
+    if not totals:
+        print("No expenses available.")
+    else:
+        for category, amount in totals.items():
+            print(f"{category:<15} : {amount:.2f}")
 
-def totals_by_month(expenses):
-    return totals_by(expenses, lambda row: row["date"][:7])
+        print("-" * 35)
+        print(f"TOTAL EXPENSES  : {tracker.total():.2f}")
 
-
-def biggest_expense(expenses):
-    return max(expenses, key=lambda row: row["amount"])
-
-
-def format_row(row):
-    return (f"{row['date']:<12}{row['category']:<15}"
-            f"{row['description']:<24}{row['amount']:>10.2f}")
-
-
-def show_all(expenses):
-    print(f"\n{'Date':<12}{'Category':<15}{'Description':<24}{'Amount':>10}")
-    print("-" * 61)
-    for row in expenses:
-        print(format_row(row))
-    print("-" * 61)
-    print(f"{'TOTAL':<51}{total_spent(expenses):>10.2f}")
-
-
-def show_totals(title, totals, grand_total):
-    print(f"\n{title:<15}{'Amount':>10}")
-    print("-" * 25)
-    for name, amount in sorted(totals.items()):
-        print(f"{name:<15}{amount:>10.2f}")
-    print("-" * 25)
-    print(f"{'TOTAL':<15}{grand_total:>10.2f}")
-
-
-def show_biggest(expenses):
-    print("\nBiggest expense:")
-    print(format_row(biggest_expense(expenses)))
+    print("=====================================")
 
 
 def main():
-    try:
-        expenses = load_expenses(DATA_FILE)
-    except FileNotFoundError:
-        print(f"File not found: {DATA_FILE}")
-        return
-    if not expenses:
-        print("No expenses found.")
-        return
+
+    tracker = ExpenseTracker(DATA_FILE)
+
+    print("\n=====================================")
+    print("       PYTHON EXPENSE TRACKER")
+    print("=====================================")
+
+    if tracker.skipped:
+        print(f"\nWarning: {len(tracker.skipped)} invalid CSV row(s) skipped.")
 
     while True:
-        print("\n=== Expense Summariser ===")
-        print("1) Show all\n2) Totals by category\n3) Biggest expense")
-        print("4) Quit\n5) Totals by month")
-        choice = input("Choose an option: ").strip()
 
+        print("\n------------ MAIN MENU -------------")
+        print("1. View All Expenses")
+        print("2. Add New Expense")
+        print("3. Search Expenses")
+        print("4. View Expense Summary")
+        print("5. Export JSON Report")
+        print("6. Exit")
+        print("------------------------------------")
+
+        choice = input("Enter your choice (1-6): ").strip()
+
+        # View expenses
         if choice == "1":
-            show_all(expenses)
+            display_expenses(tracker.expenses)
+
+        # Add new expense
         elif choice == "2":
-            show_totals("Category", totals_by_category(expenses), total_spent(expenses))
+
+            print("\n========== ADD NEW EXPENSE ==========")
+
+            date = input("Enter date (YYYY-MM-DD): ")
+            category = input("Enter category: ")
+            description = input("Enter description: ")
+            amount = input("Enter amount: ")
+
+            try:
+                expense = tracker.add(
+                    date,
+                    category,
+                    description,
+                    amount
+                )
+
+                print("\nExpense added successfully!")
+                print(expense)
+
+            except ValueError as error:
+                print(f"\nInvalid expense: {error}")
+
+        # Search expenses
         elif choice == "3":
-            show_biggest(expenses)
+
+            word = input("\nEnter keyword to search: ")
+
+            results = tracker.search(word)
+
+            print(f"\nFound {len(results)} matching expense(s).")
+
+            display_expenses(results)
+
+        # Show summary
         elif choice == "4":
-            print("Goodbye!")
-            break
+            show_summary(tracker)
+
+        # Export JSON
         elif choice == "5":
-            show_totals("Month", totals_by_month(expenses), total_spent(expenses))
+
+            path = tracker.export_json()
+
+            print(f"\nReport exported successfully!")
+            print(f"File location: {path}")
+
+        # Exit
+        elif choice == "6":
+
+            print("\nThank you for using Python Expense Tracker!")
+            print("Your expenses are safely stored in the CSV file.")
+            break
+
         else:
-            print("Please enter a number from 1 to 5.")
+            print("\nInvalid choice! Please enter a number between 1 and 6.")
 
 
 if __name__ == "__main__":
