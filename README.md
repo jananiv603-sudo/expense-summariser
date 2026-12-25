@@ -110,24 +110,19 @@ The application provides the following options:
 ## Screenshots
 
 ### 1. Viewing All Expenses
-
-[View Main Menu and Expenses Screenshot](screenshots/main-menu-and-expenses.jpeg)
+[View Main Menu and Expenses](screenshots/main-menu-and-expenses.jpeg)
 
 ### 2. Adding a New Expense
-
-[View Add Expense Screenshot](screenshots/add-expense.jpeg)
+[View Add Expense](screenshots/add-expense.jpeg)
 
 ### 3. Case-Insensitive Expense Search
-
-[View Case-Insensitive Search Screenshot](screenshots/case-insensitive-search.jpeg)
+[View Search Screenshot](screenshots/case-insensitive-search.jpeg)
 
 ### 4. Expense Summary and JSON Export
-
-[View Expense Summary and JSON Export Screenshot](screenshots/expense-summary-json-export.jpeg)
+[View Expense Summary](screenshots/expense-summary-json-export.jpeg)
 
 ### 5. Data Persistence
-
-[View Data Persistence Screenshot](screenshots/data-persistence.jpeg)
+[View Data Persistence](screenshots/data-persistence.jpeg)
 
 ## Learning Outcomes
 
