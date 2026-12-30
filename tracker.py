@@ -1,166 +1,146 @@
 
 import csv
-import json
-from pathlib import Path
+from collections import Counter
 
+import db
 from expense import Expense
 
 
 class ExpenseTracker:
+    """Expense tracker using SQLite database."""
 
-    def __init__(self, csv_path):
-        self.csv_path = Path(csv_path)
-        self.expenses = []
-        self.skipped = []
+    def __init__(self, conn):
+        self.conn = conn
 
-        self.load()
+    def add(self, date, category, description, amount):
+        """Validate and add a new expense."""
 
-    # Load expenses from CSV
-    def load(self):
-        self.expenses.clear()
-        self.skipped.clear()
+        expense = Expense.from_row({
+            "date": date,
+            "category": category,
+            "description": description,
+            "amount": amount
+        })
 
-        if not self.csv_path.exists():
-            return
+        expense_id = db.add_expense(self.conn, expense)
 
-        with open(
-            self.csv_path,
-            "r",
-            newline="",
-            encoding="utf-8-sig"
-        ) as file:
+        return expense_id, expense
 
-            reader = csv.DictReader(file, skipinitialspace=True)
+    def import_csv(self, path):
+        """Import CSV data and skip duplicate records."""
 
-            if not reader.fieldnames:
-                return
+        valid = []
+        skipped = []
 
-            # Clean column names
-            reader.fieldnames = [
-                name.strip().lower() for name in reader.fieldnames
+        with open(path, newline="", encoding="utf-8-sig") as file:
+
+            reader = csv.DictReader(
+                file,
+                skipinitialspace=True
+            )
+
+            names = [
+                name.strip().lower()
+                for name in (reader.fieldnames or [])
             ]
 
+            missing = [
+                field for field in Expense.FIELDS
+                if field not in names
+            ]
+
+            if missing:
+                raise ValueError(
+                    f"Wrong columns, missing: {', '.join(missing)}"
+                )
+
+            reader.fieldnames = names
+
             for row in reader:
-                # Ignore completely blank rows
-                if not row or not any(
+
+                if not any(
                     str(value or "").strip()
                     for value in row.values()
-                    if value is not None
                 ):
                     continue
 
                 try:
                     expense = Expense.from_row(row)
-                    self.expenses.append(expense)
+                    valid.append(expense)
 
                 except (ValueError, TypeError) as error:
-                    self.skipped.append(
+                    skipped.append(
                         (reader.line_num, str(error))
                     )
 
-    # Add a new expense
-    def add(self, date, category, description, amount):
+        # Check duplicates before inserting.
+        seen = Counter()
+        added = 0
+        duplicates = 0
 
-        expense = Expense.from_row({
-            "date": str(date or ""),
-            "category": str(category or ""),
-            "description": str(description or ""),
-            "amount": str(amount) if amount is not None else ""
-        })
+        for expense in valid:
 
-        self.csv_path.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
+            key = tuple(expense.to_dict().values())
+            seen[key] += 1
 
-        content = (
-            self.csv_path.read_text(encoding="utf-8-sig")
-            if self.csv_path.exists()
-            else ""
-        )
-
-        with open(
-            self.csv_path,
-            "a",
-            newline="",
-            encoding="utf-8"
-        ) as file:
-
-            writer = csv.DictWriter(
-                file,
-                fieldnames=Expense.FIELDS
+            existing = db.count_matching(
+                self.conn,
+                expense
             )
 
-            if not content:
-                writer.writeheader()
+            if existing >= seen[key]:
+                duplicates += 1
 
-            elif not content.endswith(("\n", "\r")):
-                file.write("\n")
+            else:
+                db.add_expense(self.conn, expense)
+                added += 1
 
-            writer.writerow(expense.to_dict())
+        return added, duplicates, skipped
 
-        self.expenses.append(expense)
+    def all(self):
+        """Get all expenses from SQLite."""
+        return db.get_all(self.conn)
 
-        return expense
-
-    # Search expenses without case sensitivity
     def search(self, word):
+        """Search expenses by keyword."""
 
         word = word.strip().casefold()
 
         return [
-            expense for expense in self.expenses
-            if word in (
-                f"{expense.date} "
-                f"{expense.category} "
-                f"{expense.description} "
-                f"{expense.amount}"
+            row for row in self.all()
+            if word in " ".join(
+                map(str, row[1:])
             ).casefold()
         ]
 
-    # Calculate category-wise totals
-    def category_totals(self):
-
-        totals = {}
-
-        for expense in self.expenses:
-
-            category = expense.category
-
-            totals[category] = round(
-                totals.get(category, 0) + expense.amount,
-                2
-            )
-
-        return totals
-
-    # Calculate total expenses
-    def total(self):
-
-        return round(
-            sum(expense.amount for expense in self.expenses),
-            2
+    def totals(self, month=None):
+        """Get category-wise totals."""
+        return db.totals_by_category(
+            self.conn,
+            month
         )
 
-    # Export expense report into JSON
-    def export_json(self, path="report.json"):
+    def delete(self, expense_id):
+        """Delete an expense by ID."""
+        return db.delete_expense(
+            self.conn,
+            expense_id
+        )
 
-        report = {
-            "total_expenses": len(self.expenses),
-            "total_amount": self.total(),
-            "category_totals": self.category_totals(),
-            "skipped_rows": len(self.skipped)
-        }
-
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+    def export_csv(self, path):
+        """Export database records into a CSV file."""
 
         with open(
             path,
-            "w",
+            "x",
+            newline="",
             encoding="utf-8"
         ) as file:
 
-            json.dump(report, file, indent=4)
+            writer = csv.writer(file)
 
-        return path
+            writer.writerow(Expense.FIELDS)
+
+            writer.writerows(
+                row[1:] for row in self.all()
+            )

@@ -15,19 +15,22 @@ class Expense:
 
     @classmethod
     def from_row(cls, row):
-        """Clean and validate expense data from a CSV row."""
+        """Clean and validate expense data."""
 
         clean = {
             key: (row.get(key) or "").strip()
             for key in cls.FIELDS
         }
 
-        # Check for missing values
+        # Check missing values
         if not all(clean.values()):
             raise ValueError("Missing value")
 
-        # Validate date format
-        datetime.strptime(clean["date"], "%Y-%m-%d")
+        # Validate date
+        try:
+            datetime.strptime(clean["date"], "%Y-%m-%d")
+        except ValueError:
+            raise ValueError("Invalid date. Use YYYY-MM-DD")
 
         # Validate amount
         try:
@@ -38,7 +41,6 @@ class Expense:
         if not math.isfinite(amount) or amount <= 0:
             raise ValueError("Amount must be a positive number")
 
-        # Create a clean expense object
         return cls(
             clean["date"],
             clean["category"].title(),
@@ -47,7 +49,7 @@ class Expense:
         )
 
     def to_dict(self):
-        """Convert expense into a dictionary."""
+        """Convert expense into dictionary."""
 
         return {
             key: getattr(self, key)
